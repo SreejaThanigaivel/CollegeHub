@@ -110,16 +110,27 @@
               <input type="hidden" name="action" value="save_cell">
               <input type="hidden" name="day" value="{{ cell.day_code }}">
               <input type="hidden" name="time_slot" value="{{ cell.slot_code }}">
+
               <input type="text" name="subject" value="{{ cell.subject }}" placeholder="Subject (blank = Gap)">
               <input type="text" name="room_number" value="{{ cell.room_number }}" placeholder="Classroom">
               <input type="text" name="timing" value="{{ cell.raw_timing }}" placeholder="Timing (e.g. 10.00 - 11.40)">
               <input type="text" name="break_note" value="{{ cell.break_note }}" placeholder="Break after (e.g. 11.40 - 12.40)">
+
               <select name="span" style="margin-bottom: 0.35rem;">
                 <option value="1" {% if cell.span == 1 %}selected{% endif %}>1 Hour</option>
                 <option value="2" {% if cell.span == 2 %}selected{% endif %}>2 Hours (Merge)</option>
               </select>
+
               <div style="display: flex; align-items: center; justify-content: center; gap: 6px; margin-bottom: 0.35rem; font-size: 0.78rem;">
-                <input type="color" name="color" value="{{ cell.color }}" style="width: 36px; height: 24px; padding: 0; border: none; background: transparent;">
+                <label for="color-{{ cell.day_code }}-{{ cell.slot_code }}" style="font-weight: 600;">Color</label>
+                <input type="color"
+                       id="color-{{ cell.day_code }}-{{ cell.slot_code }}"
+                       name="color"
+                       value="{{ cell.color }}"
+                       style="width: 48px; height: 28px; padding: 0; border: 1px solid #cbd5e1; background: transparent; cursor: pointer;">
+              </div>
+
+              <div style="display: flex; gap: 6px; justify-content: center;">
                 <button type="submit" class="btn btn-sm btn-primary">Save</button>
                 <button type="button" class="btn btn-sm btn-outline" onclick="toggleCellEdit(this)">Cancel</button>
               </div>

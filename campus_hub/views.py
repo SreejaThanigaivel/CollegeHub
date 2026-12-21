@@ -21,7 +21,6 @@ DAYS = [
     ("SAT", "Saturday"),
 ]
 
-# Fixed 9 periods. Keep these exact strings so every day always shows 9 columns.
 DEFAULT_SLOTS = [
     ("P1", "Period 1"),
     ("P2", "Period 2"),
@@ -43,7 +42,6 @@ def _get_time_slots():
     slots = list(DEFAULT_SLOTS)
     known = {code for code, _ in slots}
 
-    # If DB has extra custom slot codes, append them without duplicating
     db_codes = (
         TimetableCell.objects.exclude(time_slot="")
         .values_list("time_slot", flat=True)
@@ -85,6 +83,11 @@ def timetable_view(request):
                     "color": color,
                 },
             )
+
+            # Apply the chosen color to every cell with the same subject name
+            if subject and color:
+                TimetableCell.objects.filter(subject=subject).update(color=color)
+
             messages.success(request, "Timetable slot updated.")
         except DatabaseError:
             messages.error(request, "Could not update timetable slot.")
