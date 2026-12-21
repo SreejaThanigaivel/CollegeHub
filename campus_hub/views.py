@@ -21,31 +21,40 @@ DAYS = [
     ("SAT", "Saturday"),
 ]
 
+# Fixed 9 periods. Keep these exact strings so every day always shows 9 columns.
+DEFAULT_SLOTS = [
+    ("P1", "Period 1"),
+    ("P2", "Period 2"),
+    ("P3", "Period 3"),
+    ("P4", "Period 4"),
+    ("P5", "Period 5"),
+    ("P6", "Period 6"),
+    ("P7", "Period 7"),
+    ("P8", "Period 8"),
+    ("P9", "Period 9"),
+]
+
 
 def _get_time_slots():
     """
-    FIX: Build the slot list ONLY from codes actually present in TimetableCell.
-    This removes the 6 phantom 'Gap' columns caused by mixing P1..P9 with
-    custom DB codes.
+    Always return all 9 default periods so the grid never collapses when the
+    database is empty or has only 1-2 saved cells.
     """
-    codes = (
+    slots = list(DEFAULT_SLOTS)
+    known = {code for code, _ in slots}
+
+    # If DB has extra custom slot codes, append them without duplicating
+    db_codes = (
         TimetableCell.objects.exclude(time_slot="")
         .values_list("time_slot", flat=True)
         .distinct()
     )
+    for code in db_codes:
+        if code not in known:
+            slots.append((code, code))
+            known.add(code)
 
-    # Sort numerically if codes look like T1, T2, P1, P2...
-    def sort_key(code):
-        digits = "".join(ch for ch in str(code) if ch.isdigit())
-        return (int(digits) if digits else 999, str(code))
-
-    ordered_codes = sorted(set(codes), key=sort_key)
-
-    # Fallback if DB is completely empty
-    if not ordered_codes:
-        return [(f"P{i}", f"Period {i}") for i in range(1, 10)]
-
-    return [(code, code) for code in ordered_codes]
+    return slots
 
 
 def timetable_view(request):
@@ -91,7 +100,7 @@ def timetable_view(request):
     for day_code, day_label in DAYS:
         holiday = holidays.get(day_code)
 
-        # Saturday is always holiday
+        # Saturday is always a holiday
         if day_code == "SAT" or (holiday and holiday.is_holiday):
             holiday_text = (
                 holiday.note if holiday and holiday.note else "Holiday"
@@ -115,7 +124,7 @@ def timetable_view(request):
 
             saved = cells_by_key.get((day_code, slot_code))
 
-            # Only skip next cell if it is genuinely a 2-hr merged subject
+            # Only merge-skip when the saved cell has a subject AND span=2
             span = 2 if (saved and saved.span == 2 and saved.subject) else 1
             if span == 2:
                 skip_next = True
