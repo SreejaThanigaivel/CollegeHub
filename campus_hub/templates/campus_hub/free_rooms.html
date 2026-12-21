@@ -1,0 +1,103 @@
+{% extends "campus_hub/base.html" %}
+{% block content %}
+<div class="page-header">
+  <h1>Available Free Rooms</h1>
+</div>
+
+<div class="card">
+  <h2>Add Free Room</h2>
+  <form method="post">
+    {% csrf_token %}
+    <input type="hidden" name="action" value="create">
+    <div class="form-row">
+      <div class="form-group">
+        <label for="room_number">Classroom Number</label>
+        <input type="text" id="room_number" name="room_number" placeholder="e.g. LH-204" required>
+      </div>
+      <div class="form-group">
+        <label for="day">Day</label>
+        <select id="day" name="day" required>
+          {% for code, label in days %}
+            <option value="{{ code }}">{{ label }}</option>
+          {% endfor %}
+        </select>
+      </div>
+      <div class="form-group">
+        <label for="timing">Timing</label>
+        <input type="text" id="timing" name="timing" placeholder="e.g. 10:00 AM - 12:00 PM" required>
+      </div>
+      <button type="submit" class="btn btn-primary">Save Room</button>
+    </div>
+  </form>
+</div>
+
+<div class="table-wrapper">
+  <table>
+    <thead>
+      <tr>
+        <th>Classroom Number</th>
+        <th>Day</th>
+        <th>Timing</th>
+        <th style="width: 170px;">Actions</th>
+      </tr>
+    </thead>
+    <tbody>
+      {% for room in rooms %}
+        <tr id="view-row-{{ room.id }}">
+          <td><strong>{{ room.room_number }}</strong></td>
+          <td>{{ room.get_day_display }}</td>
+          <td>{{ room.timing }}</td>
+          <td style="white-space: nowrap;">
+            <button type="button" class="btn btn-sm btn-outline" onclick="toggleRoomEdit({{ room.id }})">Edit</button>
+            <form method="post" style="display: inline;">
+              {% csrf_token %}
+              <input type="hidden" name="action" value="delete">
+              <input type="hidden" name="room_id" value="{{ room.id }}">
+              <button type="submit" class="btn btn-sm btn-danger">Delete</button>
+            </form>
+          </td>
+        </tr>
+
+        <tr id="edit-row-{{ room.id }}" style="display: none; background: #f8fafc;">
+          <td>
+            <form id="edit-form-{{ room.id }}" method="post">
+              {% csrf_token %}
+              <input type="hidden" name="action" value="edit">
+              <input type="hidden" name="room_id" value="{{ room.id }}">
+            </form>
+            <input type="text" name="room_number" form="edit-form-{{ room.id }}" value="{{ room.room_number }}" required>
+          </td>
+          <td>
+            <select name="day" form="edit-form-{{ room.id }}" required>
+              {% for code, label in days %}
+                <option value="{{ code }}" {% if room.day == code %}selected{% endif %}>{{ label }}</option>
+              {% endfor %}
+            </select>
+          </td>
+          <td>
+            <input type="text" name="timing" form="edit-form-{{ room.id }}" value="{{ room.timing }}" required>
+          </td>
+          <td style="white-space: nowrap;">
+            <button type="submit" form="edit-form-{{ room.id }}" class="btn btn-sm btn-primary">Save</button>
+            <button type="button" class="btn btn-sm btn-outline" onclick="toggleRoomEdit({{ room.id }})">Cancel</button>
+          </td>
+        </tr>
+      {% empty %}
+        <tr>
+          <td colspan="4" style="text-align: center; color: #64748b;">No free rooms recorded yet.</td>
+        </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+
+<script>
+function toggleRoomEdit(id) {
+  const viewRow = document.getElementById("view-row-" + id);
+  const editRow = document.getElementById("edit-row-" + id);
+  const isEditing = editRow.style.display === "table-row";
+  viewRow.style.display = isEditing ? "table-row" : "none";
+  editRow.style.display = isEditing ? "none" : "table-row";
+}
+</script>
+{% endblock %}

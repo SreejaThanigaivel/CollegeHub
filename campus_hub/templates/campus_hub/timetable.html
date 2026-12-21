@@ -1,0 +1,151 @@
+{% extends "campus_hub/base.html" %}
+{% block content %}
+<div class="page-header">
+  <h1>Weekly Class Timetable</h1>
+</div>
+
+<style>
+  .tt-board {
+    background: #ffffff;
+    border-radius: 10px;
+    box-shadow: 0 1px 3px rgba(15, 23, 42, 0.08);
+    overflow-x: auto;
+    padding: 0.75rem;
+  }
+  .tt-row {
+    display: flex;
+    align-items: stretch;
+    gap: 6px;
+    margin-bottom: 8px;
+    min-width: 1040px;
+  }
+  .tt-row:last-child {
+    margin-bottom: 0;
+  }
+  .tt-day {
+    width: 105px;
+    flex-shrink: 0;
+    background: #f8fafc;
+    border-radius: 8px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-weight: 700;
+    color: #334155;
+    padding: 0.5rem;
+  }
+  .tt-cell {
+    flex: var(--span, 1) 1 0;
+    min-width: 110px;
+    border-radius: 8px;
+    padding: 0.6rem 0.5rem;
+    text-align: center;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    border: 1px solid #e2e8f0;
+  }
+  .tt-break {
+    width: 78px;
+    flex-shrink: 0;
+    background: #fef3c7;
+    border: 2px dashed #d97706;
+    border-radius: 8px;
+    color: #92400e;
+    padding: 0.4rem 0.3rem;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    text-align: center;
+    font-size: 0.72rem;
+    font-weight: 800;
+    line-height: 1.25;
+  }
+  .tt-holiday {
+    flex: 1;
+    background: #fef3c7;
+    color: #92400e;
+    font-weight: 700;
+    border-radius: 8px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 1rem;
+    min-width: 0;
+  }
+</style>
+
+<div class="tt-board">
+  {% for row in grid %}
+    <div class="tt-row">
+      <div class="tt-day">{{ row.day_label }}</div>
+
+      {% if row.is_holiday %}
+        <div class="tt-holiday">Holiday — {{ row.holiday_text }}</div>
+      {% else %}
+        {% for cell in row.cells %}
+          <div class="tt-cell" style="--span: {{ cell.span }}; background-color: {{ cell.color }};">
+            <div class="view-mode">
+              {% if cell.subject %}
+                <span class="subject-title">{{ cell.subject }}</span>
+                {% if cell.room_number %}
+                  <span class="room-badge">{{ cell.room_number }}</span><br>
+                {% endif %}
+                {% if cell.timing %}
+                  <span class="room-badge">{{ cell.timing }}</span>
+                {% endif %}
+                {% if cell.span == 2 %}
+                  <div style="font-size: 0.72rem; font-weight: 700; color: #334155; margin-top: 3px; margin-bottom: 4px;">2-HR MERGED</div>
+                {% endif %}
+              {% else %}
+                <span class="gap-label">Gap</span>
+              {% endif %}
+              <button type="button" class="btn btn-sm btn-outline" onclick="toggleCellEdit(this)">Edit</button>
+            </div>
+
+            <form method="post" class="inline-edit-form" style="display: none; width: 100%;">
+              {% csrf_token %}
+              <input type="hidden" name="action" value="save_cell">
+              <input type="hidden" name="day" value="{{ cell.day_code }}">
+              <input type="hidden" name="time_slot" value="{{ cell.slot_code }}">
+              <input type="text" name="subject" value="{{ cell.subject }}" placeholder="Subject (blank = Gap)">
+              <input type="text" name="room_number" value="{{ cell.room_number }}" placeholder="Classroom">
+              <input type="text" name="timing" value="{{ cell.raw_timing }}" placeholder="Timing (e.g. 10.00 - 11.40)">
+              <input type="text" name="break_note" value="{{ cell.break_note }}" placeholder="Break after (e.g. 11.40 - 12.40)">
+              <select name="span" style="margin-bottom: 0.35rem;">
+                <option value="1" {% if cell.span == 1 %}selected{% endif %}>1 Hour</option>
+                <option value="2" {% if cell.span == 2 %}selected{% endif %}>2 Hours (Merge)</option>
+              </select>
+              <div style="display: flex; align-items: center; justify-content: center; gap: 6px; margin-bottom: 0.35rem; font-size: 0.78rem;">
+                <input type="color" name="color" value="{{ cell.color }}" style="width: 36px; height: 24px; padding: 0; border: none; background: transparent;">
+                <button type="submit" class="btn btn-sm btn-primary">Save</button>
+                <button type="button" class="btn btn-sm btn-outline" onclick="toggleCellEdit(this)">Cancel</button>
+              </div>
+            </form>
+          </div>
+
+          {% if cell.break_note %}
+            <div class="tt-break">
+              <span>BREAK</span>
+              <span>{{ cell.break_note }}</span>
+            </div>
+          {% endif %}
+        {% endfor %}
+      {% endif %}
+    </div>
+  {% endfor %}
+</div>
+
+<script>
+function toggleCellEdit(btn) {
+  const cell = btn.closest(".tt-cell");
+  const viewMode = cell.querySelector(".view-mode");
+  const editForm = cell.querySelector(".inline-edit-form");
+  const isHidden = editForm.style.display === "none";
+  viewMode.style.display = isHidden ? "none" : "block";
+  editForm.style.display = isHidden ? "block" : "none";
+}
+</script>
+{% endblock %}

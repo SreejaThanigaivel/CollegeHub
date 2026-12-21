@@ -1,0 +1,119 @@
+{% extends "campus_hub/base.html" %}
+{% block content %}
+<div class="page-header">
+  <h1>Quiz Notifications</h1>
+</div>
+
+<div class="two-col">
+  <div>
+    <div class="card">
+      <h2>Schedule & Notify Quiz</h2>
+      <form method="post">
+        {% csrf_token %}
+        <input type="hidden" name="action" value="send_quiz">
+        <div class="form-row">
+          <div class="form-group">
+            <label for="subject">Subject Name</label>
+            <input type="text" id="subject" name="subject" placeholder="e.g. Data Structures" required>
+          </div>
+          <div class="form-group">
+            <label for="quiz_date">Quiz Date</label>
+            <input type="date" id="quiz_date" name="quiz_date" value="{{ today_str }}" required>
+          </div>
+          <div class="form-group">
+            <label for="open_time">Quiz Opening Time</label>
+            <input type="time" id="open_time" name="open_time" value="19:00" required>
+          </div>
+        </div>
+        <div style="margin-top: 1rem;">
+          <button type="submit" class="btn btn-primary">
+            Send Email to All ({{ emails|length }})
+          </button>
+        </div>
+      </form>
+    </div>
+
+    <div class="table-wrapper">
+      <table>
+        <thead>
+          <tr>
+            <th>Subject</th>
+            <th>Date</th>
+            <th>Opening Time</th>
+            <th>Notified</th>
+            <th style="width: 90px;">Action</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for q in quizzes %}
+            <tr>
+              <td><strong>{{ q.subject }}</strong></td>
+              <td>{{ q.quiz_date|date:"M d, Y" }}</td>
+              <td>{{ q.open_time|time:"g:i A" }}</td>
+              <td>{{ q.recipients_count }} email(s)</td>
+              <td style="white-space: nowrap;">
+                <form method="post" style="display: inline;">
+                  {% csrf_token %}
+                  <input type="hidden" name="action" value="delete_quiz">
+                  <input type="hidden" name="quiz_id" value="{{ q.id }}">
+                  <button type="submit" class="btn btn-sm btn-danger">Delete</button>
+                </form>
+              </td>
+            </tr>
+          {% empty %}
+            <tr>
+              <td colspan="5" style="text-align: center; color: #64748b;">No quiz notifications sent yet.</td>
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  <div>
+    <div class="card">
+      <h2>Stored Recipient Emails ({{ emails|length }})</h2>
+      <form method="post" style="margin-bottom: 1rem;">
+        {% csrf_token %}
+        <input type="hidden" name="action" value="add_email">
+        <div class="form-row">
+          <div class="form-group">
+            <input type="email" name="email" placeholder="student@college.edu" required>
+          </div>
+          <button type="submit" class="btn btn-primary">Add Email</button>
+        </div>
+      </form>
+
+      <div class="table-wrapper">
+        <table>
+          <thead>
+            <tr>
+              <th>Email Address</th>
+              <th style="width: 90px;">Action</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for item in emails %}
+              <tr>
+                <td>{{ item.email }}</td>
+                <td style="white-space: nowrap;">
+                  <form method="post" style="display: inline;">
+                    {% csrf_token %}
+                    <input type="hidden" name="action" value="delete_email">
+                    <input type="hidden" name="email_id" value="{{ item.id }}">
+                    <button type="submit" class="btn btn-sm btn-danger">Remove</button>
+                  </form>
+                </td>
+              </tr>
+            {% empty %}
+              <tr>
+                <td colspan="2" style="text-align: center; color: #64748b;">Add your recipient emails above.</td>
+              </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}
